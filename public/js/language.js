@@ -1,4 +1,10 @@
 const english = {
+  菜单工具: "Menu tools",
+  "直接编辑，登录可保存历史": "Start editing. Sign in to keep your menus.",
+  已存菜单: "Saved menus",
+  分享: "Sharing",
+  "登录 / 注册": "Sign in / Join",
+  收起面板: "Close panel",
   菜单分享: "Menu sharing",
   "分享当前周已保存的副本。对方可查看、复制；后续修改不会自动同步。":
     "Share a saved copy of this week. Recipients can view and copy it; later edits are not synced.",

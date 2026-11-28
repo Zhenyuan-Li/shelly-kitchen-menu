@@ -24,6 +24,48 @@
       </div>
     </header>
     <main>
+      <nav
+        id="workspace-tools"
+        class="workspace-tools"
+        aria-label="菜单工具"
+        hidden
+      >
+        <span id="guest-tools-hint" class="tools-hint"
+          >直接编辑，登录可保存历史</span
+        >
+        <div class="tool-buttons">
+          <button
+            id="history-panel-toggle"
+            class="tool-button"
+            aria-expanded="false"
+            aria-controls="cloud-history"
+            hidden
+          >
+            <span aria-hidden="true">▤</span><span>已存菜单</span>
+          </button>
+          <button
+            id="sharing-panel-toggle"
+            class="tool-button"
+            aria-expanded="false"
+            aria-controls="sharing-panel"
+            hidden
+          >
+            <span aria-hidden="true">↗</span><span>分享</span>
+          </button>
+          <button
+            id="account-panel-toggle"
+            class="tool-button"
+            aria-expanded="false"
+            aria-controls="account-panel"
+          >
+            <span aria-hidden="true">◎</span
+            ><span id="account-tool-label">登录 / 注册</span>
+          </button>
+          <button id="close-tools" class="tool-button close-tools" hidden>
+            收起面板
+          </button>
+        </div>
+      </nav>
       <section
         id="account-panel"
         class="account-panel"

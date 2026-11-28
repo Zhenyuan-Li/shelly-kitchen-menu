@@ -420,12 +420,57 @@ window.addEventListener("keydown", (event) => {
 });
 let signingUp = false;
 let accountBusy = false;
+let activePanel = null;
+const panelButtons = {
+  "account-panel": "account-panel-toggle",
+  "cloud-history": "history-panel-toggle",
+  "sharing-panel": "sharing-panel-toggle",
+};
+function updateToolPanels() {
+  const cloud = state.cloudEnabled && !localServer;
+  if (!cloud || (!state.user && activePanel !== "account-panel"))
+    activePanel = null;
+  $("#workspace-tools").hidden = !cloud;
+  $("#guest-tools-hint").hidden = Boolean(state.user);
+  $("#history-panel-toggle").hidden = !state.user;
+  $("#sharing-panel-toggle").hidden = !state.user;
+  $("#account-tool-label").textContent = state.user
+    ? t("账户")
+    : t("登录 / 注册");
+  $("#close-tools").hidden = !activePanel;
+  for (const [panel, button] of Object.entries(panelButtons)) {
+    const open = cloud && activePanel === panel;
+    $("#" + panel).hidden = !open;
+    $("#" + button).setAttribute("aria-expanded", String(open));
+  }
+}
+for (const [panel, button] of Object.entries(panelButtons)) {
+  $("#" + button).onclick = () => {
+    if (accountBusy || sharingBusy) return;
+    activePanel = activePanel === panel ? null : panel;
+    updateToolPanels();
+  };
+}
+function closeToolPanel() {
+  const button = panelButtons[activePanel];
+  activePanel = null;
+  updateToolPanels();
+  if (button) $("#" + button).focus();
+}
+$("#close-tools").onclick = closeToolPanel;
+$("#workspace-tools").addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeToolPanel();
+});
+for (const panel of Object.keys(panelButtons)) {
+  $("#" + panel).addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !$("#shared-dialog").open) closeToolPanel();
+  });
+}
 function updateAccount() {
-  $("#account-panel").hidden = !state.cloudEnabled || localServer;
+  updateToolPanels();
   $("#account-guest").hidden = Boolean(state.user);
   $("#account-member").hidden = !state.user;
-  $("#cloud-history").hidden = !state.user || localServer;
-  $("#sharing-panel").hidden = !state.user || localServer;
+
   if (!state.user) {
     state.shares = [];
     sharedMenu = null;
@@ -466,7 +511,11 @@ function renderHistory() {
     const updated = document.createElement("small");
     updated.textContent = `${t("更新于")} ${new Date(row.updated_at).toLocaleString(language === "en" ? "en-AU" : "zh-CN")}`;
     button.append(title, date, updated);
-    button.onclick = () => load(row.start_date);
+    button.onclick = async () => {
+      await load(row.start_date);
+      if (state.menu.startDate === row.start_date && !state.dirty)
+        closeToolPanel();
+    };
     $("#history-list").append(button);
   }
   if (!rows.length)
@@ -503,6 +552,7 @@ async function accountOperation(operation) {
   }
 }
 function clearAccount() {
+  activePanel = null;
   state.epoch++;
   state.user = null;
   setCloudAccount(null);
@@ -557,6 +607,7 @@ $("#auth-form").onsubmit = (event) => {
     applyLanguage();
     const dates = await history();
     if (!draft) await load(dates[0] || $("#start-date").value, true);
+    closeToolPanel();
     $("#account-message").textContent = t(
       draft ? "登录成功，当前草稿已保留，请检查后保存" : "登录成功",
     );
@@ -765,6 +816,7 @@ $("#copy-shared").onclick = () =>
     form();
     dirty();
     $("#shared-dialog").close();
+    closeToolPanel();
     toast(t("副本已载入，可编辑后保存到自己的菜单"));
   });
 
