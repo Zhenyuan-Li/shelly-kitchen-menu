@@ -73,6 +73,6 @@ Tests cover date rollover, leap-day validation, input limits, atomic persistence
 
 ## Deployment
 
-Import the repository into Vercel. The included `vercel.json` serves only `public/`, with no build, server, database or environment variables required. Local mode still uses `npm start`; local data and server modules are not part of the published directory.
+Import the repository into Vercel. The included `vercel.json` serves only `public/`, running tests before publishing, with no production server, database or environment variables required. Local mode still uses `npm start`; local data and server modules are not part of the published directory.
 
 See the [deployment guide](docs/deployment.md) for setup instructions. Back up and migrate personal menu data separately from the source repository.
