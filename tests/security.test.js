@@ -77,7 +77,7 @@ test("static deployment uses browser-safe shared rendering and disables local AP
   assert.equal(config.outputDirectory, "public");
   assert.equal(config.framework, null);
   assert.equal(config.buildCommand, "npm test");
-  assert.equal(config.installCommand, "npm ci");
+  assert.equal(config.installCommand, "npm ci --include=dev");
   // All frontend module dependencies must stay within the static directory.
   const root = new URL("../public/", import.meta.url);
   const seen = new Set();

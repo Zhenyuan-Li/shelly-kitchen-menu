@@ -1,4 +1,5 @@
 import http from "node:http";
+import cloudHandler from "./cloud.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readFile } from "node:fs/promises";
@@ -13,7 +14,7 @@ const publicDir = path.join(root, "public");
 const host = process.env.HOST || "127.0.0.1";
 const port = Number(process.env.PORT || 3000);
 const password = process.env.ADMIN_PASSWORD;
-checkHosting(process.env, host);
+if (process.env.CLOUD_MODE !== "1") checkHosting(process.env, host);
 const store = new MenuStore(process.env.DATA_DIR || path.join(root, "data"));
 await store.init();
 
@@ -67,7 +68,15 @@ const mime = {
 };
 const server = http.createServer(async (request, response) => {
   try {
-    if (!authorized(request.headers.authorization, password))
+    if (
+      process.env.CLOUD_MODE === "1" &&
+      request.url.split("?")[0] === "/api/cloud"
+    )
+      return cloudHandler(request, response);
+    if (
+      process.env.CLOUD_MODE !== "1" &&
+      !authorized(request.headers.authorization, password)
+    )
       return reply(
         response,
         401,
@@ -80,9 +89,11 @@ const server = http.createServer(async (request, response) => {
       return reply(
         response,
         200,
-        "export const localServer = true;",
+        `export const localServer = ${process.env.CLOUD_MODE !== "1"};`,
         "text/javascript; charset=utf-8",
       );
+    if (process.env.CLOUD_MODE === "1" && url.pathname.startsWith("/api/"))
+      return reply(response, 404, { error: "Not found" });
     if (["POST", "PUT"].includes(request.method)) {
       if (request.headers["sec-fetch-site"] === "cross-site")
         return reply(response, 403, { error: "请求来源不匹配" });

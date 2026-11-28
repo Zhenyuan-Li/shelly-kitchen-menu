@@ -11,7 +11,7 @@ export function checkHosting(env, host) {
     );
   if (env.VERCEL)
     throw new Error(
-      "Running the local server on Vercel is not supported. Deploy public/ using vercel.json; no backend or database is needed.",
+      "Running the local server on Vercel is not supported. Deploy public/ and api/cloud.js using vercel.json.",
     );
 }
 
