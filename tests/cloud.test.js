@@ -267,3 +267,60 @@ test("sign-up maps username and requires Supabase confirmation to be disabled", 
   assert.equal(result.status, 503);
   assert.equal(result.headers["Set-Cookie"], undefined);
 });
+
+test("sharing API requires login, forwards user token and scopes revocation", async () => {
+  const requests = [];
+  const handler = createCloudHandler({
+    env,
+    fetcher: async (url, options) => {
+      if (url.endsWith("/auth/v1/user")) return mockResponse(200, user);
+      requests.push({ url, options });
+      return mockResponse(
+        200,
+        url.includes("/rpc/") ? "22222222-2222-2222-2222-222222222222" : [],
+      );
+    },
+  });
+  assert.equal((await call(handler, "shares")).status, 401);
+  const auth = { cookie: "menu_access=test-token" };
+  assert.equal(
+    (
+      await call(handler, "share", {
+        ...auth,
+        method: "POST",
+        body: { start: "2026-12-05", username: "BoB", owner_id: "spoof" },
+      })
+    ).status,
+    200,
+  );
+  assert.deepEqual(JSON.parse(requests[0].options.body), {
+    week: "2026-12-05",
+    username: "bob",
+  });
+  assert.equal(requests[0].options.headers.Authorization, "Bearer test-token");
+  assert.equal(
+    (
+      await call(handler, "shared-menu", {
+        ...auth,
+        params: "&id=bad&owner_id=spoof",
+      })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await call(handler, "shared-menu", {
+        ...auth,
+        params: "&id=22222222-2222-2222-2222-222222222222",
+      })
+    ).status,
+    404,
+  );
+  await call(handler, "unshare", {
+    ...auth,
+    method: "POST",
+    body: { id: "22222222-2222-2222-2222-222222222222" },
+  });
+  assert.ok(requests.at(-1).url.includes("owner_id=eq." + user.id));
+  assert.equal(requests.at(-1).options.method, "DELETE");
+});

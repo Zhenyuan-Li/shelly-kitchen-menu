@@ -265,6 +265,59 @@ export function createCloudHandler({
       const db = (route, options = {}) =>
         upstream(`/rest/v1/${route}`, { ...options, token });
       const owner = `user_id=eq.${encodeURIComponent(user.id)}`;
+      if (action === "shares" && req.method === "GET") {
+        return send(200, {
+          shares: await db(
+            "menu_shares?select=id,owner_id,sender_username,recipient_username,start_date,shared_at&order=shared_at.desc&limit=200",
+          ),
+        });
+      }
+      if (action === "share" && req.method === "POST") {
+        identity(input.username);
+        try {
+          parseDate(input.start);
+        } catch {
+          throw fail(400, "Invalid date");
+        }
+        try {
+          const id = await db("rpc/share_menu", {
+            method: "POST",
+            body: { week: input.start, username: input.username.toLowerCase() },
+          });
+          return send(200, { id });
+        } catch (error) {
+          if (error.code === "P0001")
+            throw fail(
+              400,
+              "请先保存菜单，确认对方用户名且不是自己；最多分享100份 / Save the menu, check the recipient username (not yourself), and keep under 100 shares",
+            );
+          throw error;
+        }
+      }
+      if (["shared-menu", "unshare"].includes(action)) {
+        const id =
+          req.method === "POST" ? input.id : url.searchParams.get("id");
+        if (
+          typeof id !== "string" ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+            id,
+          )
+        )
+          throw fail(400, "Invalid share");
+        if (action === "shared-menu" && req.method === "GET") {
+          const rows = await db(`menu_shares?id=eq.${id}&select=menu`);
+          if (!rows.length)
+            throw fail(404, "分享已撤回或不存在 / Share unavailable");
+          return send(200, rows[0]);
+        }
+        if (action === "unshare" && req.method === "POST") {
+          await db(
+            `menu_shares?id=eq.${id}&owner_id=eq.${encodeURIComponent(user.id)}`,
+            { method: "DELETE" },
+          );
+          return send(200, { ok: true });
+        }
+      }
       if (action === "menus" && req.method === "GET") {
         const rows = await db(
           `menus?${owner}&select=start_date,menu_title,updated_at,revision&order=start_date.desc&limit=200`,
