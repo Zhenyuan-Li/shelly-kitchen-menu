@@ -44,7 +44,7 @@ src/
  archive/prototype/     原始 demo、Python 脚本和历史 PDF
 ```
 
-菜单文件保留在本地 Git 项目；运行中的保存操作不会自动 commit。原始演示被完整归档，不再参与服务运行。代码注释使用英文。
+菜单、自动备份和原始演示仅保存在本机，已被 Git 忽略，不会随代码推送。全新克隆首次启动显示空白菜单，可通过备份导入自己的数据。代码注释使用英文。
 
 ## 数据与可靠性
 
@@ -60,4 +60,4 @@ npm test
 
 支持普通 Node.js 主机或 Docker。可配置 `HOST`、`PORT`、`DATA_DIR`、`ADMIN_PASSWORD`。默认仅监听本机；绑定外网地址时必须配置管理密码。访问时用户名可填 `admin`，密码使用 `ADMIN_PASSWORD`。
 
-参见 `docs/deployment.md`。本项目不配置 Git remote，也不自动发布。
+参见 `docs/deployment.md`。代码可以推送到 GitHub；菜单数据需单独备份和迁移。

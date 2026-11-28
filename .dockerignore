@@ -5,3 +5,10 @@ archive
 exports
 .env
 *.log
+
+.local-private
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx

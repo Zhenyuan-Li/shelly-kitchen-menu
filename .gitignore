@@ -5,3 +5,14 @@ coverage/
 data/backups/
 exports/
 *.log
+
+# Personal data and local publication backups.
+data/
+archive/
+.local-private/
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
