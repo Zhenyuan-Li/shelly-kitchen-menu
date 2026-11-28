@@ -1,0 +1,12 @@
+.git
+.env
+.env.*
+data
+archive
+.local-private
+exports
+*.log
+*.pem
+*.key
+*.p12
+*.pfx

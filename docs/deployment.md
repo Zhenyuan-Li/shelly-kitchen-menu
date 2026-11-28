@@ -1,27 +1,30 @@
 # 部署
 
-这是一个 Node.js 单实例应用，无构建步骤。运行时只依赖 `docx`，用于导出 Word。前端无需框架或打包器。
+## Vercel：纯静态生产版
 
-## Node.js 主机
+仓库根目录的 `vercel.json` 已配置 Framework 为 Other、输出目录为 `public`，不安装依赖、不运行构建或 Node 服务。将仓库导入 Vercel 即可使用此配置；无需数据库、ADMIN_PASSWORD 或其他环境变量。不添加 API Functions 或指向本地服务的代理。
+
+线上功能：中英文切换、七日菜单编辑、浏览器实时预览、打印 / 保存 PDF、JSON 下载备份和导入。菜单只存在当前页面内存中，不上传、不自动保存；刷新或关闭前请下载备份。语言偏好单独保存在浏览器 localStorage，不含菜单内容。
+
+保存到本机、已保存菜单历史和 Word 导出只在 `npm start` 本地服务模式显示。线上不会探测或调用 `/api/*`，也不会连接访问者的 localhost。预览和导入验证在浏览器运行，共用本地服务的数据校验与排版代码。
+
+生产静态文件 `public/js/runtime.js` 固定关闭本地功能；本地 Node 服务在同路径提供开启标记。此标记只决定 UI，线上没有后端可调用。不要把它手动改成 true。
+
+只发布 `public/`，不发布仓库根目录。`.vercelignore` 另行排除个人菜单、备份和密钥。Vercel 配置包含防外站嵌入、禁止 MIME 嗅探和 Referrer 保护响应头。
+
+参考：[Vercel 构建配置](https://vercel.com/docs/builds/configure-a-build)、[vercel.json 配置](https://vercel.com/docs/project-configuration/vercel-json)。
+
+## 本地完整功能
 
 ```sh
-npm ci --omit=dev
-HOST=0.0.0.0 PORT=3000 DATA_DIR=/var/lib/menu ADMIN_PASSWORD='your-password' npm start
+npm ci
+npm start
 ```
 
-通过 HTTPS 反向代理访问；密码通过平台环境变量或 secret 设置。HTTP Basic 登录由浏览器提供，用户名可填 `admin`。默认本机访问不要求密码。`.env.example` 仅说明变量，应用不会自动读取 `.env`。
+访问 http://127.0.0.1:3000。菜单和修订备份保存在忽略提交的 `data/` 中，可用 `DATA_DIR` 指定目录。文件存储仅支持单实例；不需要将本地数据迁移到生产环境。
 
-必须给 `DATA_DIR` 配置持久磁盘，并确保运行用户可读写。复制当前 `data/menus/` 到该目录的 `menus/` 中即可迁移现有菜单。不要同时启动多个服务实例写同一数据目录。
-
-## Docker
-
-```sh
-docker build -t weekly-menu .
-docker run --rm -p 3000:3000 -e ADMIN_PASSWORD -v menu-data:/app/data weekly-menu
-```
-
-先在 shell 中设置 `ADMIN_PASSWORD`。镜像不包含个人菜单，首次运行会创建空数据目录；使用管理界面导入 JSON 备份，或将菜单文件放入持久卷。
+默认只监听本机。本地 Node 服务仍保留密码保护：如明确通过非 loopback 地址运行，或设置 `NODE_ENV=production`，必须通过环境变量设置至少 20 字符的 `ADMIN_PASSWORD`。不要在公网暴露此本地服务；Vercel 只使用上述静态模式。`.env.example` 仅说明变量，应用不自动读取 `.env`。
 
 ## 验证
 
-受密码保护的部署可使用 `/api/health` 做健康检查。发布前检查保存后重启是否保留数据，以及浏览器预览的中文字体。Word 文件使用 Arial Unicode MS 字体声明；没有该字体的电脑会使用 Word 的字体替代。
+`npm test` 检查菜单校验、双语排版、转义和本地存储。静态模式下确认保存、历史和 Word 按钮隐藏，编辑和语言切换后预览可用，JSON 能往返导入，网络请求没有 `/api/*`。本地模式另查保存、重新加载和 Word 下载。

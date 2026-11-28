@@ -4,6 +4,7 @@ node_modules/
 coverage/
 data/backups/
 exports/
+.vercel/
 *.log
 
 # Personal data and local publication backups.

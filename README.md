@@ -1,6 +1,6 @@
 # Shelly Kitchen Menu
 
-A local-first weekly menu planner with a Chinese editing interface, illustrated previews, A4 printing, and editable Word exports. Plan lunch and dinner for seven days, with blank areas left for handwritten additions. Weekends appear as two side-by-side cards.
+A bilingual weekly menu planner with a static production mode and a local server mode, illustrated previews, A4 printing, and editable Word exports. Plan lunch and dinner for seven days, with blank areas left for handwritten additions. Weekends appear as two side-by-side cards.
 
 ## Quick start
 
@@ -17,14 +17,14 @@ For development, run `npm run dev` to restart the server when server files chang
 
 ## Using the planner
 
-The interface remains in Chinese. The steps below describe its controls in English.
+Choose Chinese or English using the language selector. Static hosting supports editing, preview, printing/PDF and JSON backup/import without a backend. Saving menu history and Word export are available only through the local Node server.
 
 1. Choose a start date or move to the previous or next week. A menu covers seven consecutive days and does not need to start on Monday.
 2. Enter one dish per line. Leave undecided meals blank for handwriting after printing.
 3. Optionally combine lunch and dinner. After confirmation, existing dinner dishes move into the combined meal.
-4. Save the menu using the save button or Cmd/Ctrl + S. Changes are not saved automatically; leaving with unsaved changes prompts for confirmation.
+4. In local server mode, save the menu using the save button or Cmd/Ctrl + S. Changes are not saved automatically; leaving with unsaved changes prompts for confirmation.
 5. Print or save as PDF using A4 portrait at 100% scale. Enable background graphics and disable browser headers and footers.
-6. Download a Word document to continue editing. Word and browser exports share the same data but use different layouts; Word does not reproduce the browser's rounded corners. The reference menu was verified as one page. Longer content may add pages in Word. The browser preview scales to fit A4 and warns when content becomes too dense.
+6. In local server mode, download a Word document to continue editing. Word and browser exports share the same data but use different layouts; Word does not reproduce the browser's rounded corners. The reference menu was verified as one page. Longer content may add pages in Word. The browser preview scales to fit A4 and warns when content becomes too dense.
 
 Each meal supports up to eight dishes, with up to 80 characters per dish. Titles support up to 30 characters. Dates must fall between 2000 and 2100. Use the backup and import controls to transfer menu data.
 
@@ -36,7 +36,7 @@ public/                  Editor interface, styles, and illustrations
   css/admin.css          Editor styling
   css/menu.css           A4 menu and print styling
 src/
-  domain/menu.js         Dates, menu model, and input validation
+  domain/menu.js         Re-exports shared public/js/menu.js validation
   server/index.js        HTTP routes and application entry point
   server/store.js        Weekly storage, atomic writes, and conflict detection
   server/render.js       Browser menu rendering
@@ -60,7 +60,7 @@ A fresh clone starts with a blank menu. Import a backup to restore personal data
 
 Each week is stored in a `YYYY-MM-DD.json` file. Updates use a temporary file in the same directory followed by an atomic rename. The previous revision is retained in `data/backups/`. Revision checks prevent multiple browser tabs from silently overwriting each other's changes.
 
-File-based storage supports a single Node.js instance. Use a database or shared transactional storage before deploying multiple instances.
+File-based storage is local-only and supports a single Node.js instance. Static production does not store or upload menus. Download a JSON backup before closing the page; Cmd/Ctrl + S downloads a backup in static mode.
 
 ## Development checks
 
@@ -73,6 +73,6 @@ Tests cover date rollover, leap-day validation, input limits, atomic persistence
 
 ## Deployment
 
-Run the app on a Node.js host or use the included Dockerfile. Configuration is provided through `HOST`, `PORT`, `DATA_DIR`, and `ADMIN_PASSWORD` environment variables. The default listener is local-only. Binding to a non-loopback address requires a management password; use `admin` as the username and the configured password when prompted.
+Import the repository into Vercel. The included `vercel.json` serves only `public/`, with no build, server, database or environment variables required. Local mode still uses `npm start`; local data and server modules are not part of the published directory.
 
 See the [deployment guide](docs/deployment.md) for setup instructions. Back up and migrate personal menu data separately from the source repository.

@@ -1,3 +1,4 @@
+import { translator } from "../../public/js/language.js";
 import {
   Document,
   Packer,
@@ -46,7 +47,8 @@ function cell(
     borders: { top: border, bottom: border, left: border, right: border },
   });
 }
-export async function exportDocx(menu, publicDir) {
+export async function exportDocx(menu, publicDir, language = "zh") {
+  const t = translator(language);
   const image = await readFile(`${publicDir}/assets/food-friends.png`);
   const header = new Table({
     width: { size: 10544, type: WidthType.DXA },
@@ -56,12 +58,12 @@ export async function exportDocx(menu, publicDir) {
         children: [
           cell(
             [
-              paragraph("家常有味 · 本周餐桌", 18, "7D8668"),
+              paragraph(t("家常有味 · 本周餐桌"), 18, "7D8668"),
               new Paragraph({
                 style: "Title",
                 children: [
                   new TextRun({
-                    text: menu.title,
+                    text: menu.title === "一周好好吃饭" ? t(menu.title) : menu.title,
                     font: {
                       name: "Arial Unicode MS",
                       eastAsia: "Arial Unicode MS",
@@ -72,7 +74,7 @@ export async function exportDocx(menu, publicDir) {
                   }),
                 ],
               }),
-              paragraph(periodLabel(menu), 18),
+              paragraph((language === "en" ? `${menu.startDate} – ${menu.days[6].date}` : periodLabel(menu)), 18),
             ],
             7200,
             "FFF9EC",
@@ -86,8 +88,8 @@ export async function exportDocx(menu, publicDir) {
                     data: image,
                     transformation: { width: 192, height: 128 },
                     altText: {
-                      title: "卡通食物插画",
-                      description: "汤锅、便当和蔬菜",
+                      title: t("卡通食物插画"),
+                      description: t("汤锅、便当和蔬菜"),
                     },
                   }),
                 ],
@@ -105,19 +107,19 @@ export async function exportDocx(menu, publicDir) {
     const saturday = dayLabel(day.date) === "星期六";
     const content = day.combined
       ? [
-          paragraph("午晚饭", 18, "7B806D"),
+          paragraph(t("午晚饭"), 18, "7B806D"),
           ...day.lunch.map((item) => paragraph(item)),
         ]
       : [
-          paragraph("午饭", 18, "7B806D"),
+          paragraph(t("午饭"), 18, "7B806D"),
           ...day.lunch.map((item) => paragraph(item)),
-          paragraph("晚饭", 18, "7B806D"),
+          paragraph(t("晚饭"), 18, "7B806D"),
           ...day.dinner.map((item) => paragraph(item)),
         ];
     return cell(
       [
         paragraph(
-          `${day.date.slice(5).replace("-", ".")}  ${dayLabel(day.date)}  ${saturday ? "✦" : "✿"}`,
+          `${day.date.slice(5).replace("-", ".")}  ${t(dayLabel(day.date))}  ${saturday ? "✦" : "✿"}`,
           27,
           "72814E",
           true,
@@ -148,7 +150,7 @@ export async function exportDocx(menu, publicDir) {
     const date = cell(
       [
         paragraph(day.date.slice(5).replace("-", "."), 29, "72814E", true),
-        paragraph(dayLabel(day.date), 18),
+        paragraph(t(dayLabel(day.date)), 18),
       ],
       1500,
       fill,
@@ -159,7 +161,7 @@ export async function exportDocx(menu, publicDir) {
         ? [
             cell(
               [
-                paragraph("午晚饭", 17, "7B806D"),
+                paragraph(t("午晚饭"), 17, "7B806D"),
                 ...day.lunch.map((item) => paragraph(item)),
               ],
               9044,
@@ -170,7 +172,7 @@ export async function exportDocx(menu, publicDir) {
         : [
             cell(
               [
-                paragraph("午饭", 17, "7B806D"),
+                paragraph(t("午饭"), 17, "7B806D"),
                 ...day.lunch.map((item) => paragraph(item)),
               ],
               4522,
@@ -178,7 +180,7 @@ export async function exportDocx(menu, publicDir) {
             ),
             cell(
               [
-                paragraph("晚饭", 17, "7B806D"),
+                paragraph(t("晚饭"), 17, "7B806D"),
                 ...day.dinner.map((item) => paragraph(item)),
               ],
               4522,
@@ -210,15 +212,15 @@ export async function exportDocx(menu, publicDir) {
         },
         children: [
           header,
-          paragraph("周末 · 在家慢慢吃", 19),
+          paragraph(t("周末 · 在家慢慢吃"), 19),
           weekendTable,
-          paragraph("平日 · 午饭与晚饭", 19),
+          paragraph(t("平日 · 午饭与晚饭"), 19),
           new Table({
             width: { size: 10544, type: WidthType.DXA },
             columnWidths: [1500, 4522, 4522],
             rows,
           }),
-          paragraph("把日子过成喜欢的味道", 17, "768067"),
+          paragraph(t("把日子过成喜欢的味道"), 17, "768067"),
         ],
       },
     ],

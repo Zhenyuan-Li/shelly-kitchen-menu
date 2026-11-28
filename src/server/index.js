@@ -2,7 +2,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readFile } from "node:fs/promises";
-import { timingSafeEqual } from "node:crypto";
+import { authorized, checkHosting } from "./security.js";
 import { MenuStore } from "./store.js";
 import { validateMenu } from "../domain/menu.js";
 import { renderMenu } from "./render.js";
@@ -13,8 +13,7 @@ const publicDir = path.join(root, "public");
 const host = process.env.HOST || "127.0.0.1";
 const port = Number(process.env.PORT || 3000);
 const password = process.env.ADMIN_PASSWORD;
-if (!["127.0.0.1", "localhost", "::1"].includes(host) && !password)
-  throw new Error("ADMIN_PASSWORD is required for non-loopback hosting.");
+checkHosting(process.env, host);
 const store = new MenuStore(process.env.DATA_DIR || path.join(root, "data"));
 await store.init();
 
@@ -29,6 +28,10 @@ function reply(
     "Content-Type": type,
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "SAMEORIGIN",
+    "Referrer-Policy": "no-referrer",
+    "Content-Security-Policy":
+      "frame-ancestors 'self'; object-src 'none'; base-uri 'none'",
     ...extra,
   });
   response.end(
@@ -55,17 +58,6 @@ async function body(request) {
     throw new Error("请求格式无效");
   }
 }
-function authorized(request) {
-  if (!password) return true;
-  const header = request.headers.authorization || "";
-  if (!header.startsWith("Basic ")) return false;
-  const text = Buffer.from(header.slice(6), "base64").toString();
-  const supplied = Buffer.from(text.slice(text.indexOf(":") + 1));
-  const expected = Buffer.from(password);
-  return (
-    supplied.length === expected.length && timingSafeEqual(supplied, expected)
-  );
-}
 const mime = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -75,7 +67,7 @@ const mime = {
 };
 const server = http.createServer(async (request, response) => {
   try {
-    if (!authorized(request))
+    if (!authorized(request.headers.authorization, password))
       return reply(
         response,
         401,
@@ -84,7 +76,16 @@ const server = http.createServer(async (request, response) => {
         { "WWW-Authenticate": 'Basic realm="Menu Studio", charset="UTF-8"' },
       );
     const url = new URL(request.url, "http://localhost");
+    if (request.method === "GET" && url.pathname === "/js/runtime.js")
+      return reply(
+        response,
+        200,
+        "export const localServer = true;",
+        "text/javascript; charset=utf-8",
+      );
     if (["POST", "PUT"].includes(request.method)) {
+      if (request.headers["sec-fetch-site"] === "cross-site")
+        return reply(response, 403, { error: "请求来源不匹配" });
       if (
         request.headers.origin &&
         new URL(request.headers.origin).host !== request.headers.host
@@ -116,7 +117,7 @@ const server = http.createServer(async (request, response) => {
       return reply(
         response,
         200,
-        await renderMenu(menu, publicDir),
+        await renderMenu(menu, publicDir, url.searchParams.get("lang")),
         "text/html; charset=utf-8",
       );
     }
@@ -125,7 +126,7 @@ const server = http.createServer(async (request, response) => {
       return reply(
         response,
         200,
-        await exportDocx(menu, publicDir),
+        await exportDocx(menu, publicDir, url.searchParams.get("lang")),
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         {
           "Content-Disposition": `attachment; filename="menu-${menu.startDate}.docx"`,
@@ -156,8 +157,11 @@ const server = http.createServer(async (request, response) => {
     }
   } catch (error) {
     console.error(error.message);
-    reply(response, error.status || 400, {
-      error: error.message || "操作失败",
+    const internal = Boolean(error.code) || error instanceof TypeError;
+    reply(response, internal ? 500 : error.status || 400, {
+      error: internal
+        ? "服务暂时不可用，请稍后重试"
+        : error.message || "操作失败",
     });
   }
 });
