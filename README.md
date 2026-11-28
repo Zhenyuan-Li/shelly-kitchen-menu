@@ -17,7 +17,7 @@ For development, run `npm run dev` to restart the server when server files chang
 
 ## Using the planner
 
-Choose Chinese or English using the language selector. Static hosting supports editing, preview, printing/PDF and JSON backup/import without a backend. Saving menu history and Word export are available only through the local Node server.
+Choose Chinese or English using the language selector. Guest mode supports editing, preview, printing/PDF and JSON backup/import. Optional cloud accounts add private saving and history. Word export remains a local Node feature.
 
 1. Choose a start date or move to the previous or next week. A menu covers seven consecutive days and does not need to start on Monday.
 2. Enter one dish per line. Leave undecided meals blank for handwriting after printing.
@@ -60,7 +60,7 @@ A fresh clone starts with a blank menu. Import a backup to restore personal data
 
 Each week is stored in a `YYYY-MM-DD.json` file. Updates use a temporary file in the same directory followed by an atomic rename. The previous revision is retained in `data/backups/`. Revision checks prevent multiple browser tabs from silently overwriting each other's changes.
 
-File-based storage is local-only and supports a single Node.js instance. Static production does not store or upload menus. Download a JSON backup before closing the page; Cmd/Ctrl + S downloads a backup in static mode.
+File-based storage is local-only and supports a single Node.js instance. Guest mode does not store or upload menus; signed-in users can explicitly save to their private cloud account. Download a JSON backup before closing the page; Cmd/Ctrl + S downloads a backup in static mode.
 
 ## Development checks
 
@@ -71,8 +71,14 @@ npm run format
 
 Tests cover date rollover, leap-day validation, input limits, atomic persistence, concurrent-write conflicts, and HTML escaping. See [verification notes](docs/verification.md) for browser and export checks.
 
+## Optional private accounts
+
+No account is needed to edit, preview, print/PDF or download/import a JSON backup. Optional username/password accounts add private cloud saves, searchable menu history and recovery of the last 20 versions per week. Sign-up does not ask for an email address.
+
+Cloud mode uses a Vercel API function and Supabase Auth/Postgres. The original `npm start` file-based mode remains available. Follow [Supabase setup](docs/supabase-setup.md) to create the tables, configure username-only authentication, and fill in your ignored `.env` and Vercel environment variables.
+
 ## Deployment
 
-Import the repository into Vercel. The included `vercel.json` serves only `public/`, running tests before publishing, with no production server, database or environment variables required. Local mode still uses `npm start`; local data and server modules are not part of the published directory.
+Import the repository into Vercel. `vercel.json` runs tests before publishing `public/` and the `api/cloud.js` function. Without Supabase configuration the app remains usable in guest mode. Local files and backups are never published.
 
-See the [deployment guide](docs/deployment.md) for setup instructions. Back up and migrate personal menu data separately from the source repository.
+See the [deployment guide](docs/deployment.md) and [Supabase setup](docs/supabase-setup.md). Back up personal menu data separately from the source repository.
