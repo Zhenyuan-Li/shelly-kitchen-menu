@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>一周好好吃饭 · 菜单工作室</title>
+    <link rel="stylesheet" href="/css/admin.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="菜单工作室首页"
+        ><span class="brand-icon">🍲</span
+        ><span>一周好好吃饭<small>我的菜单工作室</small></span></a
+      >
+      <div class="top-actions">
+        <span id="save-status" role="status">正在载入</span
+        ><button id="save" class="primary" disabled>保存菜单</button>
+      </div>
+    </header>
+    <main>
+      <section class="intro">
+        <div>
+          <span class="kicker">把每一餐，安排成喜欢的样子</span>
+          <h1>这周，吃点什么？</h1>
+          <p>填好菜名，剩下的交给菜单。空着的地方，就留给临时的好主意。</p>
+        </div>
+        <img
+          src="/assets/food-friends.png"
+          alt="微笑的汤锅、便当和蔬菜"
+          width="240"
+          height="160"
+        />
+      </section>
+      <div class="workspace">
+        <section class="editor" aria-label="编辑菜单">
+          <div class="week-picker">
+            <div>
+              <h2>本周安排</h2>
+              <p id="date-range">七天，一起好好吃饭</p>
+            </div>
+            <span class="pill">七日菜单</span>
+          </div>
+          <div class="settings">
+            <label
+              >开始日期<input
+                id="start-date"
+                type="date"
+                min="2000-01-01"
+                max="2100-12-25" /></label
+            ><label
+              >已保存的菜单<select id="history">
+                <option value="">选择一周</option>
+              </select></label
+            ><label class="full"
+              >菜单标题<input id="title" maxlength="30" value="一周好好吃饭"
+            /></label>
+          </div>
+          <div class="week-tools">
+            <button id="previous">← 上一周</button
+            ><button id="next">下一周 →</button
+            ><span>每行一道菜 · 留空可手写</span>
+          </div>
+          <div id="days"></div>
+          <div class="backup-tools">
+            <button id="backup">备份菜单</button
+            ><button id="import">导入备份</button
+            ><input
+              id="import-file"
+              type="file"
+              accept=".json,application/json"
+              hidden
+            /><span>菜单保存在本机</span>
+          </div>
+        </section>
+        <aside class="preview-panel" aria-label="菜单预览">
+          <div class="preview-heading">
+            <div>
+              <h2>餐桌上的这一页</h2>
+              <p>卡通食谱 · A4 纵向</p>
+            </div>
+            <span class="live-dot">实时预览</span>
+          </div>
+          <div class="preview-actions">
+            <button id="print" class="primary" disabled>打印 / 存为 PDF</button
+            ><button id="word" disabled>下载 Word</button>
+          </div>
+          <p id="layout-note" class="layout-note" role="status">正在排版…</p>
+          <div class="preview-stage">
+            <div id="preview-sizer">
+              <iframe
+                id="preview"
+                title="A4 菜单实时预览"
+                sandbox="allow-scripts allow-same-origin allow-modals"
+              ></iframe>
+            </div>
+          </div>
+          <p class="print-note">
+            打印时选择 A4、100% 比例，开启背景图形并关闭浏览器页眉页脚。
+          </p>
+        </aside>
+      </div>
+    </main>
+    <div id="toast" role="alert" hidden></div>
+    <script type="module" src="/js/app.js"></script>
+  </body>
+</html>

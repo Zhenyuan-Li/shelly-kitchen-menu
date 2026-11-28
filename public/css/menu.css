@@ -1,0 +1,167 @@
+@page {
+  size: A4 portrait;
+  margin: 10mm;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: white;
+  color: #314b37;
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+.paper {
+  width: 190mm;
+  margin: 0 auto;
+  padding: 6mm 7mm 5mm;
+  background: #fff9ec;
+  border-radius: 5mm;
+  background-image: radial-gradient(#c9ab7820 0.7px, transparent 0.7px);
+  background-size: 7px 7px;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 5mm;
+}
+header > div {
+  flex: 1;
+  min-width: 0;
+}
+header img {
+  width: 55mm;
+  height: auto;
+}
+.eyebrow {
+  font-size: 9pt;
+  letter-spacing: 3px;
+  color: #7d8668;
+  margin-bottom: 4mm;
+}
+.sticker {
+  display: inline-block;
+  font-size: 8pt;
+  letter-spacing: 1px;
+  background: #f6e3ac;
+  color: #786035;
+  border-radius: 4px;
+  padding: 5px 9px;
+  transform: rotate(-2deg);
+}
+h1 {
+  font-family: "Yuanti SC", "PingFang SC", sans-serif;
+  font-size: 25pt;
+  margin: 4mm 0 3mm;
+  letter-spacing: 1px;
+  overflow-wrap: anywhere;
+}
+.period {
+  font-size: 9pt;
+  margin: 0;
+}
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 10pt;
+  letter-spacing: 2px;
+  margin: 0 0 3mm;
+}
+.section-title:after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #cbd2b5;
+}
+.section-title span {
+  font-size: 8pt;
+  color: #77816b;
+}
+.day {
+  display: grid;
+  grid-template-columns: 25mm 1fr 1fr;
+  border: 1px solid #e1dcc8;
+  border-radius: 3mm;
+  background: #fffdf6;
+  min-height: 24mm;
+  padding: 3mm;
+  margin-bottom: 2.5mm;
+  break-inside: avoid;
+  gap: 3mm;
+}
+.day:nth-child(1) {
+  background: #edf0dc;
+  border-color: #d4dab8;
+}
+.day:nth-child(2) {
+  background: #faecd5;
+  border-color: #ead1aa;
+}
+.date strong {
+  display: block;
+  font:
+    19pt Georgia,
+    serif;
+  color: #72814e;
+  margin-bottom: 2mm;
+}
+.date span {
+  font-size: 8.5pt;
+}
+.meal {
+  padding-left: 3mm;
+  border-left: 2px solid #e0ae83;
+  min-height: 16mm;
+}
+.meal:last-child {
+  border-left-color: #c7d1ad;
+}
+.meal-name {
+  display: block;
+  font-size: 8pt;
+  color: #7b806d;
+  letter-spacing: 2px;
+  margin-bottom: 1mm;
+}
+.dish {
+  font-size: 10pt;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.shared,
+.writing {
+  grid-column: 2 / -1;
+}
+.shared {
+  padding-left: 3mm;
+  border-left: 2px solid #c7d1ad;
+}
+.empty {
+  min-height: 27mm;
+}
+.writing {
+  min-height: 20mm;
+}
+footer {
+  border-top: 1px dashed #adb88e;
+  padding-top: 3mm;
+  margin-top: 3mm;
+  color: #768067;
+  font-size: 8pt;
+  letter-spacing: 2px;
+}
+@media print {
+  html,
+  body {
+    background: white;
+  }
+  .paper {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

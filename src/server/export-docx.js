@@ -1,0 +1,177 @@
+import {
+  Document,
+  Packer,
+  Paragraph,
+  TextRun,
+  Table,
+  TableRow,
+  TableCell,
+  WidthType,
+  ImageRun,
+  HeightRule,
+  BorderStyle,
+  VerticalAlign,
+} from "docx";
+import { readFile } from "node:fs/promises";
+import { dayLabel, periodLabel } from "../domain/menu.js";
+
+const paragraph = (text, size = 21, color = "314B37", bold = false) =>
+  new Paragraph({
+    spacing: { after: 50, line: 290 },
+    children: [
+      new TextRun({
+        text,
+        size,
+        color,
+        bold,
+        font: { name: "Arial Unicode MS", eastAsia: "Arial Unicode MS" },
+      }),
+    ],
+  });
+const border = { style: BorderStyle.SINGLE, size: 4, color: "DFDCCA" };
+function cell(children, width, fill = "FFFDF6", span) {
+  return new TableCell({
+    children,
+    width: { size: width, type: WidthType.DXA },
+    columnSpan: span,
+    shading: { fill },
+    verticalAlign: VerticalAlign.CENTER,
+    margins: { top: 115, bottom: 115, left: 160, right: 160 },
+    borders: { top: border, bottom: border, left: border, right: border },
+  });
+}
+export async function exportDocx(menu, publicDir) {
+  const image = await readFile(`${publicDir}/assets/food-friends.png`);
+  const header = new Table({
+    width: { size: 10544, type: WidthType.DXA },
+    columnWidths: [7200, 3344],
+    rows: [
+      new TableRow({
+        children: [
+          cell(
+            [
+              paragraph("家常有味 · 本周餐桌", 18, "7D8668"),
+              new Paragraph({
+                style: "Title",
+                children: [
+                  new TextRun({
+                    text: menu.title,
+                    font: {
+                      name: "Arial Unicode MS",
+                      eastAsia: "Arial Unicode MS",
+                    },
+                    size: 46,
+                    bold: true,
+                    color: "38543C",
+                  }),
+                ],
+              }),
+              paragraph(periodLabel(menu), 18),
+            ],
+            7200,
+            "FFF9EC",
+          ),
+          cell(
+            [
+              new Paragraph({
+                children: [
+                  new ImageRun({
+                    type: "png",
+                    data: image,
+                    transformation: { width: 192, height: 128 },
+                    altText: {
+                      title: "卡通食物插画",
+                      description: "汤锅、便当和蔬菜",
+                    },
+                  }),
+                ],
+              }),
+            ],
+            3344,
+            "FFF9EC",
+          ),
+        ],
+      }),
+    ],
+  });
+  const rows = menu.days.map((day, index) => {
+    const fill = index === 0 ? "EDF0DC" : index === 1 ? "FAECD5" : "FFFDF6";
+    const empty = !day.lunch.length && !(day.combined ? 0 : day.dinner.length);
+    const date = cell(
+      [
+        paragraph(day.date.slice(5).replace("-", "."), 29, "72814E", true),
+        paragraph(dayLabel(day.date), 18),
+      ],
+      1500,
+      fill,
+    );
+    const content = empty
+      ? [cell([paragraph("")], 9044, fill, 2)]
+      : day.combined
+        ? [
+            cell(
+              [
+                paragraph("午晚饭", 17, "7B806D"),
+                ...day.lunch.map((item) => paragraph(item)),
+              ],
+              9044,
+              fill,
+              2,
+            ),
+          ]
+        : [
+            cell(
+              [
+                paragraph("午饭", 17, "7B806D"),
+                ...day.lunch.map((item) => paragraph(item)),
+              ],
+              4522,
+              fill,
+            ),
+            cell(
+              [
+                paragraph("晚饭", 17, "7B806D"),
+                ...day.dinner.map((item) => paragraph(item)),
+              ],
+              4522,
+              fill,
+            ),
+          ];
+    return new TableRow({
+      cantSplit: true,
+      height: { value: empty ? 1420 : 1150, rule: HeightRule.ATLEAST },
+      children: [date, ...content],
+    });
+  });
+  const document = new Document({
+    styles: {
+      default: {
+        document: {
+          run: { font: "Arial Unicode MS", size: 21 },
+          paragraph: { spacing: { after: 60 } },
+        },
+      },
+    },
+    sections: [
+      {
+        properties: {
+          page: {
+            size: { width: 11906, height: 16838 },
+            margin: { top: 650, bottom: 650, left: 680, right: 680 },
+          },
+        },
+        children: [
+          header,
+          paragraph("七日食光 · 午饭与晚饭", 19),
+          new Table({
+            width: { size: 10544, type: WidthType.DXA },
+            columnWidths: [1500, 4522, 4522],
+            rows,
+          }),
+          paragraph("把日子过成喜欢的味道", 17, "768067"),
+        ],
+      },
+    ],
+  });
+  return Packer.toBuffer(document);
+}
