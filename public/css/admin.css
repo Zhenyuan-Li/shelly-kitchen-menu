@@ -468,3 +468,92 @@ textarea::placeholder {
 [hidden] {
   display: none !important;
 }
+
+.account-panel {
+  background: #fffefa;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 22px;
+  margin-bottom: 20px;
+}
+.account-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.account-heading h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+.account-heading p,
+.account-hint {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.auth-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+  margin-top: 16px;
+}
+.account-panel label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.account-panel input {
+  border: 1px solid var(--line);
+  padding: 10px;
+  border-radius: 8px;
+  min-width: 0;
+  width: 100%;
+  background: white;
+}
+.account-actions,
+.version-tools {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+#account-message {
+  font-size: 14px;
+  margin-bottom: 0;
+  white-space: pre-wrap;
+}
+.history-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+  max-height: 280px;
+  overflow: auto;
+  margin: 16px 0;
+}
+.history-card {
+  text-align: left;
+  display: grid;
+  gap: 5px;
+}
+.history-card small {
+  color: var(--muted);
+}
+.version-tools select {
+  max-width: 100%;
+  padding: 8px;
+}
+@media (max-width: 600px) {
+  .auth-form label {
+    width: 100%;
+  }
+  .account-panel {
+    padding: 16px;
+  }
+  .top-actions {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+}

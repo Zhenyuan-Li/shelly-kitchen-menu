@@ -1,3 +1,4 @@
+import { cloudRequest, setCloudAccount } from "./cloud.js";
 import { localServer } from "./runtime.js";
 import { createMenu, validateMenu } from "./menu.js";
 import { renderMenuHtml } from "./render-menu.js";
@@ -6,6 +7,11 @@ let language = localStorage.getItem("menu-language") || "zh";
 const t = (key) => translator(language)(key);
 const $ = (selector) => document.querySelector(selector);
 const state = {
+  user: null,
+  cloudEnabled: false,
+  records: [],
+  versions: [],
+  epoch: 0,
   menu: null,
   revision: null,
   dirty: false,
@@ -13,6 +19,8 @@ const state = {
   previewVersion: 0,
   timer: null,
   saving: false,
+  loading: false,
+  loadVersion: 0,
 };
 const names = [
   "星期日",
@@ -57,14 +65,17 @@ async function request(url, options = {}) {
   }
   return response;
 }
+const canStore = () => localServer || Boolean(state.user);
 function updateSaveStatus() {
   $("#save-status").textContent = t(
-    !localServer
+    !canStore()
       ? "不自动保存"
       : state.dirty
         ? "有未保存的修改"
         : state.revision
-          ? "已保存到本机"
+          ? localServer
+            ? "已保存到本机"
+            : "已保存到云端"
           : "新的一周 · 尚未保存",
   );
 }
@@ -89,8 +100,15 @@ function form() {
   $("#word").disabled = false;
 }
 async function history() {
-  if (!localServer) return [];
-  const { dates } = await (await request("/api/menus")).json();
+  if (!canStore()) return [];
+  const epoch = state.epoch;
+  const result = localServer
+    ? await (await request("/api/menus")).json()
+    : await cloudRequest("menus");
+  if (epoch !== state.epoch) return [];
+  const { dates } = result;
+  state.records = result.records || [];
+  renderHistory();
   $("#history").innerHTML =
     '<option value="">' +
     t("选择已保存的一周") +
@@ -119,15 +137,24 @@ async function load(date, force = false) {
     $("#history").value = state.revision ? state.menu.startDate : "";
     return;
   }
+  const loadVersion = ++state.loadVersion;
+  state.loading = true;
+  $("#days").inert = true;
+  $("#title").disabled = true;
   try {
+    const epoch = state.epoch;
     const record = localServer
       ? await (
           await request(`/api/menu?start=${encodeURIComponent(date)}`)
         ).json()
-      : { menu: createMenu(date), revision: null };
+      : state.user
+        ? await cloudRequest("menu", undefined, { start: date })
+        : { menu: createMenu(date), revision: null };
+    if (epoch !== state.epoch || loadVersion !== state.loadVersion) return;
     state.menu = record.menu;
     state.revision = record.revision;
     state.dirty = false;
+    clearVersions();
     updateSaveStatus();
     form();
     await history();
@@ -135,28 +162,45 @@ async function load(date, force = false) {
   } catch (error) {
     toast(error.message);
     if (state.menu) $("#start-date").value = state.menu.startDate;
+  } finally {
+    if (loadVersion === state.loadVersion) {
+      state.loading = false;
+      $("#days").inert = false;
+      $("#title").disabled = false;
+    }
   }
 }
 async function save() {
-  if (!localServer || !state.menu || state.saving) return;
+  if (
+    !canStore() ||
+    !state.menu ||
+    state.saving ||
+    state.loading ||
+    accountBusy
+  )
+    return;
   state.saving = true;
   $("#save").disabled = true;
   const snapshot = JSON.stringify(state.menu);
   try {
-    const result = await (
-      await request("/api/menu", {
-        method: "PUT",
-        body: JSON.stringify({
-          menu: JSON.parse(snapshot),
-          revision: state.revision,
-        }),
-      })
-    ).json();
+    const epoch = state.epoch;
+    const payload = {
+      menu: validateMenu(JSON.parse(snapshot)),
+      revision: state.revision,
+    };
+    const result = localServer
+      ? await (
+          await request("/api/menu", {
+            method: "PUT",
+            body: JSON.stringify(payload),
+          })
+        ).json()
+      : await cloudRequest("save", payload);
+    if (epoch !== state.epoch) return;
     state.revision = result.revision;
     state.dirty = JSON.stringify(state.menu) !== snapshot;
-    $("#save-status").textContent = state.dirty
-      ? t("有未保存的修改")
-      : t("已保存到本机");
+    updateSaveStatus();
+    clearVersions();
     await history();
     toast(t("菜单已保存"));
   } catch (error) {
@@ -321,6 +365,8 @@ $("#backup").onclick = () =>
   );
 $("#import").onclick = () => $("#import-file").click();
 $("#import-file").onchange = async (event) => {
+  const epoch = state.epoch;
+  if (state.loading || state.saving || accountBusy) return;
   const file = event.target.files[0];
   if (!file) return;
   try {
@@ -341,7 +387,10 @@ $("#import-file").onchange = async (event) => {
       ? await (
           await request(`/api/menu?start=${encodeURIComponent(menu.startDate)}`)
         ).json()
-      : { revision: null };
+      : state.user
+        ? await cloudRequest("menu", undefined, { start: menu.startDate })
+        : { revision: null };
+    if (epoch !== state.epoch) return;
     state.menu = menu;
     state.revision = current.revision;
     form();
@@ -363,10 +412,208 @@ window.addEventListener("beforeunload", (event) => {
 window.addEventListener("keydown", (event) => {
   if ((event.metaKey || event.ctrlKey) && event.key === "s") {
     event.preventDefault();
-    if (localServer) save();
+    if (canStore()) save();
     else $("#backup").click();
   }
 });
+let signingUp = false;
+let accountBusy = false;
+function updateAccount() {
+  $("#account-panel").hidden = !state.cloudEnabled || localServer;
+  $("#account-guest").hidden = Boolean(state.user);
+  $("#account-member").hidden = !state.user;
+  $("#cloud-history").hidden = !state.user || localServer;
+  $("#account-name").textContent = state.user?.username || "";
+  $("#auth-submit").textContent = t(signingUp ? "创建账户" : "登录");
+  $("#auth-toggle").textContent = t(signingUp ? "已有账户？登录" : "创建账户");
+  $("#auth-confirm-label").hidden = !signingUp;
+  $("#auth-confirm").required = signingUp;
+  $("#auth-password").autocomplete = signingUp
+    ? "new-password"
+    : "current-password";
+  renderHistory();
+}
+function clearVersions() {
+  state.versions = [];
+  $("#versions").hidden = true;
+  $("#restore-version").hidden = true;
+}
+function renderHistory() {
+  const query = $("#history-search").value.toLowerCase();
+  const rows = state.records.filter((row) =>
+    `${row.menu_title} ${row.start_date}`.toLowerCase().includes(query),
+  );
+  $("#history-list").replaceChildren();
+  for (const row of rows) {
+    const button = document.createElement("button");
+    button.className = "history-card";
+    const title = document.createElement("strong");
+    title.textContent = row.menu_title;
+    const date = document.createElement("span");
+    date.textContent = row.start_date;
+    const updated = document.createElement("small");
+    updated.textContent = `${t("更新于")} ${new Date(row.updated_at).toLocaleString(language === "en" ? "en-AU" : "zh-CN")}`;
+    button.append(title, date, updated);
+    button.onclick = () => load(row.start_date);
+    $("#history-list").append(button);
+  }
+  if (!rows.length)
+    $("#history-list").textContent = t(
+      "还没有匹配的菜单，保存第一份菜单后会显示在这里。",
+    );
+}
+$("#history-search").oninput = renderHistory;
+$("#account-open").onclick = () => {
+  const open = $("#auth-details").hidden;
+  $("#auth-details").hidden = !open;
+  $("#account-open").setAttribute("aria-expanded", String(open));
+  if (open) $("#auth-username").focus();
+};
+$("#auth-toggle").onclick = () => {
+  signingUp = !signingUp;
+  $("#auth-confirm").value = "";
+  updateAccount();
+};
+async function accountOperation(operation) {
+  if (accountBusy || state.saving) return;
+  accountBusy = true;
+  for (const button of document.querySelectorAll("#account-panel button"))
+    button.disabled = true;
+  $("#account-message").textContent = "";
+  try {
+    await operation();
+  } catch (error) {
+    $("#account-message").textContent = error.message;
+  } finally {
+    accountBusy = false;
+    for (const button of document.querySelectorAll("#account-panel button"))
+      button.disabled = false;
+  }
+}
+function clearAccount() {
+  state.epoch++;
+  state.user = null;
+  setCloudAccount(null);
+  state.records = [];
+  state.revision = null;
+  state.menu = createMenu(
+    $("#start-date").value || new Date().toISOString().slice(0, 10),
+  );
+  state.dirty = false;
+  $("#history").replaceChildren();
+  $("#auth-details").hidden = true;
+  $("#account-open").setAttribute("aria-expanded", "false");
+  $("#password-form").reset();
+  $("#password-form").hidden = true;
+  clearVersions();
+  form();
+  applyLanguage();
+  schedulePreview();
+}
+window.addEventListener("cloud-session-expired", () => {
+  // Keep unsaved edits available for JSON backup, but detach them from any account.
+  state.epoch++;
+  state.user = null;
+  setCloudAccount(null);
+  state.revision = null;
+  state.records = [];
+  clearVersions();
+  applyLanguage();
+  toast(t("登录已过期，请备份未保存内容后重新登录"));
+});
+$("#auth-form").onsubmit = (event) => {
+  event.preventDefault();
+  accountOperation(async () => {
+    if (signingUp && $("#auth-password").value !== $("#auth-confirm").value)
+      throw new Error(t("两次密码不一致"));
+    const draft = state.dirty ? structuredClone(state.menu) : null;
+    const result = await cloudRequest(signingUp ? "signup" : "login", {
+      username: $("#auth-username").value.trim(),
+      password: $("#auth-password").value,
+    });
+    state.epoch++;
+    state.user = result.user;
+    setCloudAccount(result.user.id);
+    state.revision = null;
+    state.records = [];
+    $("#auth-form").reset();
+    state.dirty = Boolean(draft);
+    state.menu = draft || createMenu($("#start-date").value);
+    clearVersions();
+    form();
+    schedulePreview();
+    applyLanguage();
+    const dates = await history();
+    if (!draft) await load(dates[0] || $("#start-date").value, true);
+    $("#account-message").textContent = t(
+      draft ? "登录成功，当前草稿已保留，请检查后保存" : "登录成功",
+    );
+  });
+};
+$("#logout").onclick = () =>
+  accountOperation(async () => {
+    if (
+      state.dirty &&
+      !confirm(t("退出会清除未保存内容，请先下载备份。继续吗？"))
+    )
+      return;
+    await cloudRequest("logout", {});
+    clearAccount();
+  });
+$("#password-toggle").onclick = () => {
+  $("#password-form").hidden = !$("#password-form").hidden;
+};
+$("#password-form").onsubmit = (event) => {
+  event.preventDefault();
+  accountOperation(async () => {
+    if ($("#new-password").value !== $("#new-password-confirm").value)
+      throw new Error(t("两次密码不一致"));
+    if (
+      state.dirty &&
+      !confirm(t("退出会清除未保存内容，请先下载备份。继续吗？"))
+    )
+      return;
+    await cloudRequest("password", {
+      currentPassword: $("#current-password").value,
+      password: $("#new-password").value,
+    });
+    clearAccount();
+    $("#account-message").textContent = t("密码已更新，请重新登录");
+  });
+};
+$("#versions-button").onclick = async () => {
+  if (!state.user || !state.menu) return;
+  try {
+    const epoch = state.epoch;
+    const date = state.menu.startDate;
+    const { versions } = await cloudRequest("versions", undefined, {
+      start: date,
+    });
+    if (epoch !== state.epoch || date !== state.menu.startDate) return;
+    state.versions = versions;
+    $("#versions").replaceChildren();
+    versions.forEach((version, index) => {
+      const option = document.createElement("option");
+      option.value = String(index);
+      option.textContent = new Date(version.saved_at).toLocaleString();
+      $("#versions").append(option);
+    });
+    $("#versions").hidden = !versions.length;
+    $("#restore-version").hidden = !versions.length;
+    if (!versions.length) toast(t("这周还没有旧版本"));
+  } catch (error) {
+    toast(error.message);
+  }
+};
+$("#restore-version").onclick = () => {
+  if (state.saving || state.loading || accountBusy) return;
+  const version = state.versions[Number($("#versions").value)];
+  if (!version || !confirm(t("载入旧版本替换编辑区？检查后保存才会更新云端。")))
+    return;
+  state.menu = validateMenu(structuredClone(version.menu));
+  form();
+  dirty();
+};
 const labels = [];
 const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
 while (walker.nextNode()) {
@@ -393,11 +640,17 @@ function applyLanguage() {
   $("#language").value = language;
   for (const element of document.querySelectorAll("[data-local-only]"))
     element.hidden = !localServer;
-  $("#storage-note").textContent = t("菜单保存在本机");
-  if (!localServer) {
-    $("#storage-note").textContent = t("菜单仅在当前页面，关闭前请下载备份");
-    $("#save-status").textContent = t("不自动保存");
-  }
+  for (const element of document.querySelectorAll("[data-storage-only]"))
+    element.hidden = !canStore();
+  $("#storage-note").textContent = t(
+    localServer
+      ? "菜单保存在本机"
+      : state.user
+        ? "菜单私密保存在云端"
+        : "菜单仅在当前页面，关闭前请下载备份",
+  );
+  updateAccount();
+  updateSaveStatus();
 }
 applyLanguage();
 $("#language").onchange = async (event) => {
@@ -412,17 +665,32 @@ $("#language").onchange = async (event) => {
   }
 };
 (async () => {
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Australia/Brisbane",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  // Guest editing renders immediately; account availability never blocks it.
+  state.menu = createMenu(today);
+  form();
+  updateSaveStatus();
+  schedulePreview();
   try {
+    if (!localServer) {
+      try {
+        const session = await cloudRequest("session");
+        state.cloudEnabled = session.enabled;
+        state.user = session.user;
+        setCloudAccount(session.user?.id || null);
+      } catch {
+        toast(t("云端暂时不可用，仍可离线编辑"));
+      }
+      applyLanguage();
+    }
     const dates = await history();
-    const today = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Australia/Brisbane",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(new Date());
-    await load(dates[0] || today, true);
+    if (!state.dirty) await load(dates[0] || today, true);
   } catch (error) {
     toast(error.message);
-    $("#save-status").textContent = t("无法连接服务");
   }
 })();

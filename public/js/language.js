@@ -1,4 +1,58 @@
 const english = {
+  "无需登录，直接开始": "Start planning, no account needed",
+  "想保留历史？免费账户可私密保存菜单、跨设备访问并恢复旧版本。":
+    "Want to keep your history? A free account adds private saving, access across devices and previous versions.",
+  "登录 / 注册以保存": "Sign in / Join to save",
+  "用户名限字母、数字和下划线；密码至少12位。忘记密码请联系管理员。":
+    "Use letters, numbers or underscores for your username and at least 12 characters for your password. Contact the owner if you forget it.",
+  "登录成功，当前草稿已保留，请检查后保存":
+    "Signed in. Your draft is preserved; review it and save.",
+  账户: "Account",
+  "你的菜单，随时回来": "Your menus, ready when you are",
+  "登录后私密保存每周菜单，在不同设备继续编辑。":
+    "Sign in to save private weekly menus and continue on another device.",
+  私人菜单空间: "Your private menu space",
+  用户名: "Username",
+  密码: "Password",
+  再次输入密码: "Confirm password",
+  登录: "Sign in",
+  创建账户: "Create account",
+  "已有账户？登录": "Already registered? Sign in",
+  "用户名：3–24 位字母、数字或下划线，不区分大小写。密码至少 12 位。请用密码管理器保存；忘记密码需联系站点管理员。":
+    "Username: 3–24 letters, numbers or underscores, case-insensitive. Password: at least 12 characters. Keep it in a password manager; contact the site owner if you forget it.",
+  "只有你能访问自己的已保存菜单。":
+    "Your saved menus are private to your account.",
+  修改密码: "Change password",
+  退出登录: "Sign out",
+  当前密码: "Current password",
+  新密码: "New password",
+  更新密码: "Update password",
+  我的历史菜单: "My saved menus",
+  "最近 200 周 · 选择一周继续编辑":
+    "Latest 200 weeks · Choose a week to continue editing",
+  搜索菜单: "Search menus",
+  查看当前周的旧版本: "Previous versions of this week",
+  旧版本: "Previous versions",
+  载入所选版本: "Load selected version",
+  已保存到云端: "Saved to your account",
+  菜单私密保存在云端: "Menus are saved privately to your account",
+  更新于: "Updated",
+  "还没有匹配的菜单，保存第一份菜单后会显示在这里。":
+    "No matching menus yet. Save your first menu to see it here.",
+  两次密码不一致: "The passwords do not match",
+  "登录会载入账户菜单，请先备份未保存内容。继续吗？":
+    "Signing in loads your account menus. Back up unsaved edits first. Continue?",
+  登录成功: "Signed in",
+  "退出会清除未保存内容，请先下载备份。继续吗？":
+    "Signing out clears unsaved edits. Download a backup first. Continue?",
+  "登录已过期，请备份未保存内容后重新登录":
+    "Your session expired. Back up unsaved edits before signing in again.",
+  "密码已更新，请重新登录": "Password updated. Please sign in again.",
+  这周还没有旧版本: "No previous versions for this week yet",
+  "载入旧版本替换编辑区？检查后保存才会更新云端。":
+    "Load this version into the editor? Review and save to update your account.",
+  "云端暂时不可用，仍可离线编辑":
+    "Cloud service is unavailable. You can still edit and download backups.",
   无法载入预览资源: "Unable to load preview assets",
   "将备份载入编辑区？当前内容会被替换。":
     "Load this backup and replace the current menu?",

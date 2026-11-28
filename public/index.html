@@ -18,12 +18,137 @@
           <option value="en">English</option>
         </select>
         <span id="save-status" role="status">正在载入</span
-        ><button id="save" data-local-only hidden class="primary" disabled>
+        ><button id="save" data-storage-only hidden class="primary" disabled>
           保存菜单
         </button>
       </div>
     </header>
     <main>
+      <section
+        id="account-panel"
+        class="account-panel"
+        hidden
+        aria-label="账户"
+      >
+        <div id="account-guest">
+          <div class="account-heading">
+            <div>
+              <h2>无需登录，直接开始</h2>
+              <p>
+                想保留历史？免费账户可私密保存菜单、跨设备访问并恢复旧版本。
+              </p>
+            </div>
+            <button
+              id="account-open"
+              aria-expanded="false"
+              aria-controls="auth-details"
+            >
+              登录 / 注册以保存
+            </button>
+          </div>
+          <div id="auth-details" hidden>
+            <form id="auth-form" class="auth-form">
+              <label
+                >用户名<input
+                  id="auth-username"
+                  name="username"
+                  autocomplete="username"
+                  minlength="3"
+                  maxlength="24"
+                  pattern="[A-Za-z0-9_]{3,24}"
+                  required
+              /></label>
+              <label
+                >密码<input
+                  id="auth-password"
+                  name="password"
+                  type="password"
+                  autocomplete="current-password"
+                  minlength="12"
+                  maxlength="128"
+                  required
+              /></label>
+              <label id="auth-confirm-label" hidden
+                >再次输入密码<input
+                  id="auth-confirm"
+                  type="password"
+                  autocomplete="new-password"
+                  maxlength="128"
+              /></label>
+              <button id="auth-submit" class="primary" type="submit">
+                登录
+              </button>
+              <button id="auth-toggle" type="button">创建账户</button>
+            </form>
+            <p class="account-hint">
+              用户名限字母、数字和下划线；密码至少12位。忘记密码请联系管理员。
+            </p>
+          </div>
+        </div>
+        <div id="account-member" hidden>
+          <div class="account-heading">
+            <div>
+              <h2 id="account-name"></h2>
+              <p>只有你能访问自己的已保存菜单。</p>
+            </div>
+            <div class="account-actions">
+              <button id="password-toggle">修改密码</button
+              ><button id="logout">退出登录</button>
+            </div>
+          </div>
+          <form id="password-form" class="auth-form" hidden>
+            <label
+              >当前密码<input
+                id="current-password"
+                type="password"
+                autocomplete="current-password"
+                required
+            /></label>
+            <label
+              >新密码<input
+                id="new-password"
+                type="password"
+                autocomplete="new-password"
+                minlength="12"
+                maxlength="128"
+                required
+            /></label>
+            <label
+              >再次输入密码<input
+                id="new-password-confirm"
+                type="password"
+                autocomplete="new-password"
+                minlength="12"
+                maxlength="128"
+                required
+            /></label>
+            <button class="primary" type="submit">更新密码</button>
+          </form>
+        </div>
+        <p id="account-message" role="status"></p>
+      </section>
+      <section
+        id="cloud-history"
+        class="account-panel"
+        hidden
+        aria-label="我的历史菜单"
+      >
+        <div class="account-heading">
+          <div>
+            <h2>我的历史菜单</h2>
+            <p>最近 200 周 · 选择一周继续编辑</p>
+          </div>
+          <label
+            >搜索菜单<input id="history-search" type="search" maxlength="80"
+          /></label>
+        </div>
+        <div id="history-list" class="history-list"></div>
+        <div class="version-tools">
+          <button id="versions-button">查看当前周的旧版本</button
+          ><select id="versions" aria-label="旧版本" hidden></select
+          ><button id="restore-version" hidden>载入所选版本</button>
+        </div>
+      </section>
       <section class="intro">
         <div>
           <span class="kicker">把每一餐，安排成喜欢的样子</span>
@@ -53,7 +178,7 @@
                 type="date"
                 min="2000-01-01"
                 max="2100-12-25" /></label
-            ><label data-local-only hidden
+            ><label data-storage-only hidden
               >已保存的菜单<select id="history">
                 <option value="">选择一周</option>
               </select></label
