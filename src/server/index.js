@@ -161,6 +161,17 @@ const server = http.createServer(async (request, response) => {
     });
   }
 });
+server.on("error", (error) => {
+  if (error.code === "EADDRINUSE") {
+    console.error(
+      `Port ${port} is already in use. If Menu Studio is running, open http://${host}:${port}.\nStop the existing server with Ctrl+C, or choose another port: PORT=${port + 1} npm start`,
+    );
+  } else {
+    console.error(`Unable to start Menu Studio: ${error.message}`);
+  }
+  process.exitCode = 1;
+});
+
 server.listen(port, host, () =>
   console.log(`Menu Studio: http://${host}:${port}\nData: ${store.root}`),
 );
