@@ -20,7 +20,8 @@ python3 build_demo.py --data menu.json --output demo.html
 - The repeated five-day menu is included once.
 - The empty Wednesday item is omitted.
 - Dates use 2026, consistent with the provided weekdays.
-- No Thursday or Friday meals are invented.
+- Thursday and Friday require no packed lunch; dinner areas are blank for handwriting.
+- The date range includes November 28 through December 4, 2026.
 - Original dish names and meal assignments are preserved.
 - All source code comments and docstrings are English.
 
