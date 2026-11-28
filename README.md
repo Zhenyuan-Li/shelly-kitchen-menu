@@ -1,63 +1,78 @@
-# 一周好好吃饭 · 菜单工作室
+# Shelly Kitchen Menu
 
-本地优先的中文周菜单管理工具。填写每天午饭和晚饭，实时预览卡通菜单，打印单页 A4 或下载可编辑的 Word 文件。没有带饭相关标签；空白餐次保留手写空间。
+A local-first weekly menu planner with a Chinese editing interface, illustrated previews, A4 printing, and editable Word exports. Plan lunch and dinner for seven days, with blank areas left for handwritten additions. Weekends appear as two side-by-side cards.
 
-## 启动
+## Quick start
 
-需要 Node.js 22 或更新版本。
+Requires Node.js 22 or later.
 
 ```sh
 npm install
 npm start
 ```
 
-打开 http://127.0.0.1:3000 。开发时使用 `npm run dev`，服务端文件变化会重启服务。前端修改后刷新浏览器。
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000).
 
-## 使用
+For development, run `npm run dev` to restart the server when server files change. Refresh the browser after editing frontend files. If the default port is occupied, stop the existing server or use `PORT=3001 npm start`.
 
-1. 选择开始日期，或使用“上一周 / 下一周”。日期代表这份七日菜单的第一天，不强制周一。
-2. 每行填写一道菜；不确定的餐次保持空白。
-3. 可勾选“午晚饭合并”。已有晚饭菜品会在确认后移到午晚饭。
-4. 点击“保存菜单”，或按 Cmd/Ctrl + S。输入不会自动写入磁盘，离开未保存页面会提示。
-5. 点击“打印 / 存为 PDF”：A4、纵向、100%，开启背景图形并关闭浏览器页眉页脚。
-6. 点击“下载 Word”可继续编辑文字。Word 与浏览器使用同一份数据，排版分别适配，Word 不保留网页的圆角。当前示例已验证为一页；超长内容可能增加 Word 页数。打印预览会自动缩放并提示过密内容。
+## Using the planner
 
-每顿最多 8 道菜，每道菜最多 80 个字；标题最多 30 个字。日期只允许 2000—2100 年。可使用“备份菜单 / 导入备份”迁移数据。
+The interface remains in Chinese. The steps below describe its controls in English.
 
-## 目录
+1. Choose a start date or move to the previous or next week. A menu covers seven consecutive days and does not need to start on Monday.
+2. Enter one dish per line. Leave undecided meals blank for handwriting after printing.
+3. Optionally combine lunch and dinner. After confirmation, existing dinner dishes move into the combined meal.
+4. Save the menu using the save button or Cmd/Ctrl + S. Changes are not saved automatically; leaving with unsaved changes prompts for confirmation.
+5. Print or save as PDF using A4 portrait at 100% scale. Enable background graphics and disable browser headers and footers.
+6. Download a Word document to continue editing. Word and browser exports share the same data but use different layouts; Word does not reproduce the browser's rounded corners. The reference menu was verified as one page. Longer content may add pages in Word. The browser preview scales to fit A4 and warns when content becomes too dense.
+
+Each meal supports up to eight dishes, with up to 80 characters per dish. Titles support up to 30 characters. Dates must fall between 2000 and 2100. Use the backup and import controls to transfer menu data.
+
+## Project structure
 
 ```text
-public/                 管理界面、样式、插画素材
-  js/app.js             表单、预览与保存交互
-  css/admin.css         管理界面样式
-  css/menu.css          A4 菜单打印样式
+public/                  Editor interface, styles, and illustrations
+  js/app.js              Form, preview, and save interactions
+  css/admin.css          Editor styling
+  css/menu.css           A4 menu and print styling
 src/
-  domain/menu.js        日期、菜单模型和输入校验
-  server/index.js       HTTP 路由与启动入口
-  server/store.js       按周持久化、原子写入与冲突检测
-  server/render.js      浏览器菜单渲染
-  server/export-docx.js 可编辑 Word 导出
- data/menus/            保存的菜单 JSON
- data/backups/          修改前的自动备份，Git 忽略
- tests/                 数据校验与存储测试
- docs/                  部署和素材说明
- archive/prototype/     原始 demo、Python 脚本和历史 PDF
+  domain/menu.js         Dates, menu model, and input validation
+  server/index.js        HTTP routes and application entry point
+  server/store.js        Weekly storage, atomic writes, and conflict detection
+  server/render.js       Browser menu rendering
+  server/export-docx.js  Editable Word export
+tests/                  Validation and persistence tests
+docs/                   Deployment, verification, and illustration notes
 ```
 
-菜单、自动备份和原始演示仅保存在本机，已被 Git 忽略，不会随代码推送。全新克隆首次启动显示空白菜单，可通过备份导入自己的数据。代码注释使用英文。
+Local-only directories are excluded from Git:
 
-## 数据与可靠性
+```text
+data/menus/              Saved weekly menus as JSON
+data/backups/            Automatic backups of previous revisions
+archive/prototype/       Original prototype and exports, if retained locally
+.local-private/          Private local history backups, if present
+```
 
-每周使用一个 `YYYY-MM-DD.json` 文件。更新通过同目录临时文件加原子重命名完成，上一版存入 `data/backups/`。版本号防止多个浏览器标签页覆盖彼此的修改。此存储方式用于单个 Node.js 实例；多实例部署前应改用数据库或共享事务存储。
+A fresh clone starts with a blank menu. Import a backup to restore personal data. Menu files, backups, and prototype exports are not published with the source code. Code comments are in English.
+
+## Data and reliability
+
+Each week is stored in a `YYYY-MM-DD.json` file. Updates use a temporary file in the same directory followed by an atomic rename. The previous revision is retained in `data/backups/`. Revision checks prevent multiple browser tabs from silently overwriting each other's changes.
+
+File-based storage supports a single Node.js instance. Use a database or shared transactional storage before deploying multiple instances.
+
+## Development checks
 
 ```sh
 npm test
+npm run format
 ```
 
-日期跨月/跨年、输入限制、原子保存、并发冲突和 HTML 转义均有测试。详见 `docs/verification.md`。
+Tests cover date rollover, leap-day validation, input limits, atomic persistence, concurrent-write conflicts, and HTML escaping. See [verification notes](docs/verification.md) for browser and export checks.
 
-## 部署
+## Deployment
 
-支持普通 Node.js 主机或 Docker。可配置 `HOST`、`PORT`、`DATA_DIR`、`ADMIN_PASSWORD`。默认仅监听本机；绑定外网地址时必须配置管理密码。访问时用户名可填 `admin`，密码使用 `ADMIN_PASSWORD`。
+Run the app on a Node.js host or use the included Dockerfile. Configuration is provided through `HOST`, `PORT`, `DATA_DIR`, and `ADMIN_PASSWORD` environment variables. The default listener is local-only. Binding to a non-loopback address requires a management password; use `admin` as the username and the configured password when prompted.
 
-参见 `docs/deployment.md`。代码可以推送到 GitHub；菜单数据需单独备份和迁移。
+See the [deployment guide](docs/deployment.md) for setup instructions. Back up and migrate personal menu data separately from the source repository.
