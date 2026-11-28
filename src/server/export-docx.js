@@ -13,7 +13,7 @@ import {
   VerticalAlign,
 } from "docx";
 import { readFile } from "node:fs/promises";
-import { dayLabel, periodLabel } from "../domain/menu.js";
+import { dayLabel, periodLabel, splitDays } from "../domain/menu.js";
 
 const paragraph = (text, size = 21, color = "314B37", bold = false) =>
   new Paragraph({
@@ -29,13 +29,19 @@ const paragraph = (text, size = 21, color = "314B37", bold = false) =>
     ],
   });
 const border = { style: BorderStyle.SINGLE, size: 4, color: "DFDCCA" };
-function cell(children, width, fill = "FFFDF6", span) {
+function cell(
+  children,
+  width,
+  fill = "FFFDF6",
+  span,
+  alignment = VerticalAlign.CENTER,
+) {
   return new TableCell({
     children,
     width: { size: width, type: WidthType.DXA },
     columnSpan: span,
     shading: { fill },
-    verticalAlign: VerticalAlign.CENTER,
+    verticalAlign: alignment,
     margins: { top: 115, bottom: 115, left: 160, right: 160 },
     borders: { top: border, bottom: border, left: border, right: border },
   });
@@ -94,8 +100,50 @@ export async function exportDocx(menu, publicDir) {
       }),
     ],
   });
-  const rows = menu.days.map((day, index) => {
-    const fill = index === 0 ? "EDF0DC" : index === 1 ? "FAECD5" : "FFFDF6";
+  const { weekend, weekdays } = splitDays(menu.days);
+  const weekendCells = weekend.map((day) => {
+    const saturday = dayLabel(day.date) === "星期六";
+    const content = day.combined
+      ? [
+          paragraph("午晚饭", 18, "7B806D"),
+          ...day.lunch.map((item) => paragraph(item)),
+        ]
+      : [
+          paragraph("午饭", 18, "7B806D"),
+          ...day.lunch.map((item) => paragraph(item)),
+          paragraph("晚饭", 18, "7B806D"),
+          ...day.dinner.map((item) => paragraph(item)),
+        ];
+    return cell(
+      [
+        paragraph(
+          `${day.date.slice(5).replace("-", ".")}  ${dayLabel(day.date)}  ${saturday ? "✦" : "✿"}`,
+          27,
+          "72814E",
+          true,
+        ),
+        ...content,
+      ],
+      5052,
+      saturday ? "EDF0DC" : "FAECD5",
+      undefined,
+      VerticalAlign.TOP,
+    );
+  });
+  const gap = cell([paragraph("")], 440, "FFFFFF");
+  const weekendTable = new Table({
+    width: { size: 10544, type: WidthType.DXA },
+    columnWidths: [5052, 440, 5052],
+    rows: [
+      new TableRow({
+        cantSplit: true,
+        height: { value: 2400, rule: HeightRule.ATLEAST },
+        children: [weekendCells[0], gap, weekendCells[1]],
+      }),
+    ],
+  });
+  const rows = weekdays.map((day) => {
+    const fill = "FFFDF6";
     const empty = !day.lunch.length && !(day.combined ? 0 : day.dinner.length);
     const date = cell(
       [
@@ -162,7 +210,9 @@ export async function exportDocx(menu, publicDir) {
         },
         children: [
           header,
-          paragraph("七日食光 · 午饭与晚饭", 19),
+          paragraph("周末 · 在家慢慢吃", 19),
+          weekendTable,
+          paragraph("平日 · 午饭与晚饭", 19),
           new Table({
             width: { size: 10544, type: WidthType.DXA },
             columnWidths: [1500, 4522, 4522],

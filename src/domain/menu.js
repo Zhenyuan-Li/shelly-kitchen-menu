@@ -81,6 +81,16 @@ export function dayLabel(date) {
   return WEEKDAYS[parseDate(date).getUTCDay()];
 }
 
+export function splitDays(days) {
+  const weekend = [];
+  const weekdays = [];
+  for (const day of days) {
+    const weekday = parseDate(day.date).getUTCDay();
+    (weekday === 0 || weekday === 6 ? weekend : weekdays).push(day);
+  }
+  return { weekend, weekdays };
+}
+
 export function periodLabel(menu) {
   const end = menu.days[6].date;
   return `${menu.startDate.replace("-", "年").replace("-", "月")}日 — ${end.slice(5).replace("-", "月")}日`;

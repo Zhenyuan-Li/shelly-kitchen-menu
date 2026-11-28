@@ -94,14 +94,6 @@ h1 {
   break-inside: avoid;
   gap: 3mm;
 }
-.day:nth-child(1) {
-  background: #edf0dc;
-  border-color: #d4dab8;
-}
-.day:nth-child(2) {
-  background: #faecd5;
-  border-color: #ead1aa;
-}
 .date strong {
   display: block;
   font:
@@ -164,4 +156,58 @@ footer {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
+}
+
+.weekend-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5mm;
+  margin-bottom: 5mm;
+  break-inside: avoid;
+}
+.weekend-card {
+  min-height: 43mm;
+  padding: 4mm 5mm;
+  border: 1px solid #d4dab8;
+  border-radius: 7mm 2mm 7mm 2mm;
+  background: #edf0dc;
+}
+.weekend-card.sunday {
+  background: #faecd5;
+  border-color: #ead1aa;
+  border-radius: 2mm 7mm 2mm 7mm;
+}
+.weekend-date {
+  display: flex;
+  align-items: baseline;
+  gap: 4mm;
+  margin-bottom: 4mm;
+}
+.weekend-date strong {
+  font:
+    bold 23pt Georgia,
+    serif;
+  color: #72814e;
+}
+.weekend-date span {
+  font-size: 10pt;
+}
+.weekend-date b {
+  margin-left: auto;
+  font-size: 22pt;
+  color: #a5ae78;
+}
+.sunday .weekend-date b {
+  color: #c98e5f;
+}
+.weekend-card .meal-name {
+  font-size: 9pt;
+  margin-bottom: 3mm;
+}
+.weekend-card .dish {
+  font-size: 11pt;
+  line-height: 1.8;
+}
+.weekend-card .dinner-label {
+  margin-top: 3mm;
 }
