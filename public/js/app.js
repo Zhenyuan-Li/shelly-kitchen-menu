@@ -10,6 +10,7 @@ const state = {
   user: null,
   cloudEnabled: false,
   records: [],
+  shares: [],
   versions: [],
   epoch: 0,
   menu: null,
@@ -109,6 +110,7 @@ async function history() {
   const { dates } = result;
   state.records = result.records || [];
   renderHistory();
+  if (!localServer) await refreshShares();
   $("#history").innerHTML =
     '<option value="">' +
     t("选择已保存的一周") +
@@ -423,6 +425,16 @@ function updateAccount() {
   $("#account-guest").hidden = Boolean(state.user);
   $("#account-member").hidden = !state.user;
   $("#cloud-history").hidden = !state.user || localServer;
+  $("#sharing-panel").hidden = !state.user || localServer;
+  if (!state.user) {
+    state.shares = [];
+    sharedMenu = null;
+    $("#shared-dialog").close();
+    $("#shared-content").replaceChildren();
+    $("#share-form").reset();
+    $("#share-message").textContent = "";
+  }
+  renderShares();
   $("#account-name").textContent = state.user?.username || "";
   $("#auth-submit").textContent = t(signingUp ? "创建账户" : "登录");
   $("#auth-toggle").textContent = t(signingUp ? "已有账户？登录" : "创建账户");
@@ -614,6 +626,148 @@ $("#restore-version").onclick = () => {
   form();
   dirty();
 };
+let sharedMenu = null;
+let sharingBusy = false;
+async function refreshShares() {
+  const epoch = state.epoch;
+  try {
+    const result = await cloudRequest("shares");
+    if (epoch !== state.epoch) return;
+    state.shares = result.shares;
+    $("#share-message").textContent = "";
+    renderShares();
+  } catch (error) {
+    if (epoch === state.epoch) $("#share-message").textContent = error.message;
+  }
+}
+function renderShares() {
+  $("#shares-list").replaceChildren();
+  for (const row of state.shares) {
+    const card = document.createElement("div");
+    card.className = "share-card";
+    const label = document.createElement("p");
+    const outgoing = row.owner_id === state.user?.id;
+    label.textContent = `${row.start_date} · ${t(outgoing ? "分享给" : "来自")} ${outgoing ? row.recipient_username : row.sender_username}`;
+    const open = document.createElement("button");
+    open.textContent = t("查看菜单");
+    open.onclick = () =>
+      sharingOperation(async () => {
+        const { menu } = await cloudRequest("shared-menu", undefined, {
+          id: row.id,
+        });
+        sharedMenu = { id: row.id, menu: validateMenu(menu) };
+        $("#shared-title").textContent = menu.title;
+        $("#shared-content").replaceChildren();
+        for (const day of menu.days) {
+          const section = document.createElement("section");
+          const heading = document.createElement("h3");
+          heading.textContent = day.date;
+          section.append(heading);
+          for (const [name, dishes] of day.combined
+            ? [["午晚饭", day.lunch]]
+            : [
+                ["午饭", day.lunch],
+                ["晚饭", day.dinner],
+              ]) {
+            const line = document.createElement("p");
+            line.textContent = `${t(name)}: ${dishes.join(" · ") || "—"}`;
+            section.append(line);
+          }
+          $("#shared-content").append(section);
+        }
+        $("#shared-dialog").showModal();
+      });
+    card.append(label, open);
+    if (outgoing) {
+      const revoke = document.createElement("button");
+      revoke.textContent = t("撤回分享");
+      revoke.onclick = () =>
+        sharingOperation(async () => {
+          if (!confirm(t("撤回这份分享？已保存的副本不会删除。"))) return;
+          await cloudRequest("unshare", { id: row.id });
+          await refreshShares();
+        });
+      card.append(revoke);
+    }
+    $("#shares-list").append(card);
+  }
+  if (!state.shares.length)
+    $("#shares-list").textContent = t("还没有分享的菜单");
+}
+async function sharingOperation(operation) {
+  if (
+    sharingBusy ||
+    accountBusy ||
+    state.loading ||
+    state.saving ||
+    !state.user
+  )
+    return;
+  sharingBusy = true;
+  // Serialize account changes and week navigation while fetching a shared copy.
+  state.loading = true;
+  $("#sharing-panel").inert = true;
+  $("#account-panel").inert = true;
+  $(".editor").inert = true;
+  const epoch = state.epoch;
+  try {
+    await operation();
+  } catch (error) {
+    if (epoch === state.epoch) toast(error.message);
+  } finally {
+    sharingBusy = false;
+    state.loading = false;
+    $("#sharing-panel").inert = false;
+    $("#account-panel").inert = false;
+    $(".editor").inert = false;
+  }
+}
+$("#refresh-shares").onclick = () => sharingOperation(refreshShares);
+$("#share-form").onsubmit = (event) => {
+  event.preventDefault();
+  sharingOperation(async () => {
+    if (state.dirty || !state.revision)
+      throw new Error(t("请先保存当前菜单再分享"));
+    await cloudRequest("share", {
+      start: state.menu.startDate,
+      username: $("#share-username").value.trim(),
+    });
+    $("#share-form").reset();
+    await refreshShares();
+    toast(t("已分享，对方登录后刷新分享列表即可查看"));
+  });
+};
+$("#close-shared").onclick = () => $("#shared-dialog").close();
+$("#shared-dialog").addEventListener("close", () => {
+  sharedMenu = null;
+  $("#shared-content").replaceChildren();
+});
+$("#copy-shared").onclick = () =>
+  sharingOperation(async () => {
+    if (
+      !sharedMenu ||
+      !confirm(
+        t("复制到编辑区？当前草稿将被替换，保存后会更新你对应周次的菜单。"),
+      )
+    )
+      return;
+    const epoch = state.epoch;
+    const { menu } = await cloudRequest("shared-menu", undefined, {
+      id: sharedMenu.id,
+    });
+    const current = await cloudRequest("menu", undefined, {
+      start: menu.startDate,
+    });
+    if (epoch !== state.epoch) return;
+    state.menu = validateMenu(menu);
+    state.revision = current.revision;
+    clearVersions();
+    form();
+    dirty();
+    $("#shared-dialog").close();
+    toast(t("副本已载入，可编辑后保存到自己的菜单"));
+  });
+
 const labels = [];
 const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
 while (walker.nextNode()) {

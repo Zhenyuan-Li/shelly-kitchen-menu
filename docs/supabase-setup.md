@@ -75,3 +75,11 @@ Session tokens stay in HttpOnly, SameSite cookies, with Secure enabled in produc
 Export important menus as JSON periodically. The 20-version history is a convenience, not an independent disaster-recovery backup. Free Supabase projects can pause after low activity; guest editing continues to work while cloud access is unavailable.
 
 References: [Password auth](https://supabase.com/docs/guides/auth/passwords), [API keys](https://supabase.com/docs/guides/getting-started/api-keys), [Row-level security](https://supabase.com/docs/guides/database/postgres/row-level-security).
+
+## Menu sharing (existing and new projects)
+
+After running `schema.sql`, run `supabase/sharing.sql` in the Supabase SQL Editor. Existing projects should run **only `sharing.sql`**, not rerun the initial schema. The sharing migration is safe to rerun and does not delete menus. No additional environment variables or privileged keys are needed.
+
+Signed-in users can save a week, enter another existing username under Menu sharing, and share a read-only snapshot. The recipient selects Refresh shares, opens the menu, and can copy it into their editor. Copying asks before replacing the draft; saving updates only the recipient's own week. Later changes to the original are not synced: share that week again to update the shared snapshot.
+
+Senders can revoke a share. Revocation prevents future access but cannot remove copies already saved or downloaded. Shares and history are private to their authorized users; sharing never grants access to the original menu or its version history. There is a limit of 100 outgoing shares per account. Both incoming and outgoing shares appear in the list (latest 200).

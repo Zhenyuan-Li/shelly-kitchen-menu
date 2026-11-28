@@ -149,6 +149,45 @@
           ><button id="restore-version" hidden>载入所选版本</button>
         </div>
       </section>
+      <section
+        id="sharing-panel"
+        class="account-panel"
+        hidden
+        aria-label="菜单分享"
+      >
+        <div class="account-heading">
+          <div>
+            <h2>菜单分享</h2>
+            <p>
+              分享当前周已保存的副本。对方可查看、复制；后续修改不会自动同步。
+            </p>
+          </div>
+          <button id="refresh-shares">刷新分享</button>
+        </div>
+        <form id="share-form" class="auth-form">
+          <label
+            >对方用户名<input
+              id="share-username"
+              required
+              minlength="3"
+              maxlength="24"
+              pattern="[A-Za-z0-9_]{3,24}"
+              autocomplete="off"
+          /></label>
+          <button type="submit">分享当前周</button>
+        </form>
+        <p id="share-message" role="status"></p>
+        <div id="shares-list" class="history-list"></div>
+        <p>撤回后，对方无法再打开分享，但已保存的副本会保留。</p>
+      </section>
+      <dialog id="shared-dialog" aria-labelledby="shared-title">
+        <div class="account-heading">
+          <h2 id="shared-title">分享的菜单</h2>
+          <button id="close-shared">关闭</button>
+        </div>
+        <div id="shared-content"></div>
+        <button id="copy-shared" class="primary">复制到我的编辑区</button>
+      </dialog>
       <section class="intro">
         <div>
           <span class="kicker">把每一餐，安排成喜欢的样子</span>

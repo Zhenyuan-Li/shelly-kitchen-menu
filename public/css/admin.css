@@ -578,3 +578,40 @@ textarea::placeholder {
     flex-wrap: wrap;
   }
 }
+
+.share-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+}
+.share-card button {
+  margin: 8px 6px 0 0;
+}
+#share-message {
+  margin-top: 12px;
+}
+#shared-dialog {
+  width: min(640px, calc(100% - 24px));
+  max-height: 85dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 24px;
+  color: inherit;
+  background: #fffefa;
+}
+#shared-dialog::backdrop {
+  background: #24392a88;
+}
+#shared-content section {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+#shared-content h3 {
+  font-size: 15px;
+  margin: 8px 0;
+}
+#shared-content {
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}

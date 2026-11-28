@@ -1,4 +1,30 @@
 const english = {
+  菜单分享: "Menu sharing",
+  "分享当前周已保存的副本。对方可查看、复制；后续修改不会自动同步。":
+    "Share a saved copy of this week. Recipients can view and copy it; later edits are not synced.",
+  刷新分享: "Refresh shares",
+  对方用户名: "Recipient username",
+  分享当前周: "Share this week",
+  "撤回后，对方无法再打开分享，但已保存的副本会保留。":
+    "Revoking removes access to the share. Copies already saved are kept.",
+  分享的菜单: "Shared menu",
+  关闭: "Close",
+  复制到我的编辑区: "Copy to my editor",
+  分享给: "Shared with",
+  来自: "From",
+  查看菜单: "View menu",
+  撤回分享: "Revoke share",
+  "撤回这份分享？已保存的副本不会删除。":
+    "Revoke this share? Saved copies will remain.",
+  还没有分享的菜单: "No shared menus yet",
+  请先保存当前菜单再分享: "Save your current menu before sharing.",
+  "已分享，对方登录后刷新分享列表即可查看":
+    "Shared. The recipient can sign in and refresh their shares to view it.",
+  "复制到编辑区？当前草稿将被替换，保存后会更新你对应周次的菜单。":
+    "Copy into your editor? This replaces your draft. Saving will update your own menu for that week.",
+  "副本已载入，可编辑后保存到自己的菜单":
+    "Copy loaded. Edit it and save it to your own menus.",
+
   "无需登录，直接开始": "Start planning, no account needed",
   "想保留历史？免费账户可私密保存菜单、跨设备访问并恢复旧版本。":
     "Want to keep your history? A free account adds private saving, access across devices and previous versions.",
