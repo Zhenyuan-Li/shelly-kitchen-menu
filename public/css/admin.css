@@ -146,6 +146,27 @@ p {
   justify-content: space-between;
   gap: 14px;
 }
+.section-friends {
+  flex: 0 0 auto;
+  width: 96px;
+  height: 64px;
+  object-fit: contain;
+}
+.week-picker > div,
+.preview-heading > div {
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 540px) {
+  .section-friends {
+    width: 60px;
+    height: 48px;
+  }
+  .week-picker,
+  .preview-heading {
+    gap: 8px;
+  }
+}
 h2 {
   font-size: 18px;
   margin: 0 0 6px;
